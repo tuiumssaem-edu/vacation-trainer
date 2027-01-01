@@ -132,7 +132,7 @@ textarea{font:inherit;width:100%;border-radius:10px;padding:10px}
 .shelf button{display:grid;justify-items:center;background:#fffdf2;border-radius:10px;padding:6px;box-shadow:0 4px #74381c}.shelf b{background:#ffdf7d;border-radius:7px;padding:3px 14px;margin:6px}.shelf button:hover{background:#fff4ae}
 @media(max-width:860px){.case{width:100%}nav{position:fixed;margin:0;gap:3px}nav button:nth-child(n){font-size:clamp(13px,4vw,18px)}header:after{display:none}header:before{width:34px;height:34px}.meter{overflow:hidden}.shelf{grid-template-columns:repeat(2,1fr)}.sign,.wallet{font-size:16px}.planner{padding:10px}header h1{font-size:19px}}
 @media(max-width:860px){.today .page{order:-1}.dexl{max-height:70vh}}
-.finder{margin-top:12px}.keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;padding:10px 12px;background:var(--soft);border-radius:12px;font-size:17px}.keep span{flex:1 1 100%}.keep .btn{flex:1;min-height:44px;padding:6px 14px;font-size:17px}.card .pend,.card img{background:#fff8;border-radius:10px}
+.finder{margin-top:12px}.bag{flex-wrap:wrap}.bag span{white-space:nowrap;padding:9px 10px}.keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;padding:10px 12px;background:var(--soft);border-radius:12px;font-size:17px}.keep span{flex:1 1 100%}.keep .btn{flex:1;min-height:44px;padding:6px 14px;font-size:17px}.card .pend,.card img{background:#fff8;border-radius:10px}
 .shade{width:min(70vw,260px);height:min(70vw,260px);object-fit:contain;display:block;margin:0 auto}.shade.dark{filter:brightness(0);pointer-events:none}
 .toast{pointer-events:none}html{scroll-padding-bottom:95px}
 </style></head><body>
@@ -298,8 +298,8 @@ let tt;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clea
 const held=(k,id)=>{const L=S.log[k];return !!L&&(L.done.includes(id)||L.pend.includes(id))};
 const due=(k=today)=>entries(k)?.filter(t=>!t.fin||held(k,t.id))||regular(k);
 const findTask=(k,id)=>T(id)||(S.plans[k]||[]).find(x=>x&&x.id===id);
-/* 하루를 다 끝냈으면 별을 붙인다. 진화의 돌은 하루에 한 번만 준다. */
-function settle(k){const L=S.log[k];if(!L||L.bonus)return false;const d=due(k);if(!d.length||!d.every(x=>L.done.includes(x.id)))return false;L.bonus=true;if(L.stone)return false;L.stone=true;S.stones++;return true}
+/* 하루를 다 끝냈으면 별을 붙인다. 과제 보상은 코인뿐이고, 열매와 돌은 상점에서 산다. */
+function settle(k){const L=S.log[k];if(!L||L.bonus)return false;const d=due(k);if(!d.length||!d.every(x=>L.done.includes(x.id)))return false;L.bonus=true;return true}
 const regular=(k=today)=>S.tasks.filter(t=>held(k,t.id)||(t.days.includes(pd(k).getDay())&&!t.fin));
 const lg=k=>S.log[k]||(S.log[k]={done:[],pend:[],paid:[],bonus:false,names:{}});
 const perDay=()=>Math.max(3,Math.round(S.tasks.reduce((a,t)=>a+(t.fin?0:t.days.length),0)/7));
@@ -307,14 +307,14 @@ function path(p){const l=LINES[p.line];return l.map(x=>x==="*"?p.branch||null:x[
 function need(p){const last=LINES[p.line].length-1;if(p.stage>=last)return null;if(p.stage<0)return{b:last?Math.max(2,p.per-2):p.per*10,s:0};if(last===1)return{b:p.per*7,s:4};return p.stage===0?{b:p.per*4,s:2}:{b:p.per*5,s:4}}
 const curId=p=>p.stage<0?null:path(p)[p.stage];
 function pay(k,id){const L=lg(k),t=findTask(k,id);L.pend=L.pend.filter(x=>x!==id);if(L.done.includes(id))return;L.done.push(id);if(t){L.names[id]=t.icon+" "+t.text;wbMove(t,1,L)}
- if(!L.paid.includes(id)){L.paid.push(id);S.berries++;S.coins+=10}
+ if(!L.paid.includes(id)){L.paid.push(id);S.coins+=10}
  return settle(k)?"all":"one"}
-function wbMove(t,dir,L){if(t.kind!=="wb"||!t.total)return;L.mv=L.mv||{};if(dir>0){const a=Math.min(+t.per||0,t.total-t.cur);t.cur+=a;L.mv[t.id]=a;if(t.cur>=t.total&&a>0&&!t.fin){t.fin=true;if(t.won)return;t.won=true;S.stones+=2;setTimeout(()=>toast(jo(t.text,"을","를")+" 끝까지 다 풀었어요! 진화의 돌 2개!"),900)}}else{t.cur=Math.max(0,t.cur-(L.mv[t.id]||0));delete L.mv[t.id];t.fin=false}}
+function wbMove(t,dir,L){if(t.kind!=="wb"||!t.total)return;L.mv=L.mv||{};if(dir>0){const a=Math.min(+t.per||0,t.total-t.cur);t.cur+=a;L.mv[t.id]=a;if(t.cur>=t.total&&a>0&&!t.fin){t.fin=true;if(t.won)return;t.won=true;setTimeout(()=>toast(jo(t.text,"을","를")+" 끝까지 다 풀었어요! 정말 대단해요!"),900)}}else{t.cur=Math.max(0,t.cur-(L.mv[t.id]||0));delete L.mv[t.id];t.fin=false}}
 function toggle(id){roll();const L=lg(today),t=due().find(x=>x.id===id);if(!t)return render();
- if(L.done.includes(id)){if(S.approve)return toast("도장을 이미 받은 일이에요.");L.done=L.done.filter(x=>x!==id);wbMove(t,-1,L);if(L.bonus){L.bonus=false;L.stone=true}toast("체크를 지웠어요.")}
+ if(L.done.includes(id)){if(S.approve)return toast("도장을 이미 받은 일이에요.");L.done=L.done.filter(x=>x!==id);wbMove(t,-1,L);L.bonus=false;toast("체크를 지웠어요.")}
  else if(L.pend.includes(id)){L.pend=L.pend.filter(x=>x!==id)}
- else if(S.approve){L.pend.push(id);beep([523,659]);toast("좋아요! 어른이 도장을 찍으면 열매를 받아요.")}
- else{const was=L.paid.includes(id),r=pay(today,id);if(r==="all"){beep([523,659,784,1047]);toast("오늘 할 일 끝! 진화의 돌 1개를 받았어요!")}else{beep([523,784]);toast(was?"다시 체크했어요.":"열매 1개와 10코인을 받았어요!")}}
+ else if(S.approve){L.pend.push(id);beep([523,659]);toast("좋아요! 어른이 도장을 찍으면 코인을 받아요.")}
+ else{const was=L.paid.includes(id),r=pay(today,id);if(r==="all"){beep([523,659,784,1047]);toast("오늘 할 일 끝! "+(was?"":"10코인을 받고 ")+"달력에 별이 붙었어요!")}else{beep([523,784]);toast(was?"다시 체크했어요.":"10코인을 받았어요!")}}
  save();render()}
 function feed(all){const p=S.partner,n=need(p);if(!n)return;const c=Math.min(all?1e9:1,S.berries,n.b-p.exp);if(c<1)return;S.berries-=c;p.exp+=c;save();beep([392,523]);render();const m=$(".mon");m.classList.add("hop");setTimeout(()=>m.classList.remove("hop"),460)}
 function evolve(branch){const p=S.partner,n=need(p);if(!n||p.exp<n.b||S.stones<n.s)return;
@@ -344,11 +344,12 @@ const view=(inner)=>`<div class="view">${SCENE}${inner}<div class="cor"></div><d
 const types=id=>INFO[id][1].map(t=>`<span class="ty" style="background:${TC[t]}">${t}</span>`).join("");
 const spec=(id,k,v)=>`<div class="spec"><div><span>키</span>${INFO[id][2]}m</div><div><span>몸무게</span>${INFO[id][3]}kg</div><div><span>${k}</span>${v}</div></div>`;
 const md=s=>{const d=pd(s);return d.getMonth()+1+"월 "+d.getDate()+"일"};
-const bag=()=>`<div class="bag"><span>🍒 열매 <b>${S.berries}</b></span><span>💎 진화의 돌 <b>${S.stones}</b></span></div>`;
-function vStage(){const p=S.partner;if(!p)return`<section class="screen"><div class="id"><span>No.????</span><span>비어 있음</span></div>${view(`<div class="mon">${EGG(0)}</div>`)}<div class="nm"><h2>함께할 포켓몬을 골라요</h2></div><p class="desc">할 일을 하면 열매를 받아 키울 수 있어요.</p>${bag()}<div class="ctl"><button class="btn go" data-a="choose">알 고르기</button></div></section>`;
+const toShop='<button class="btn sub" style="width:100%;margin:13px 0 5px" data-a="store">상점에서 사기</button>';
+const bag=()=>`<div class="bag"><span>🪙 코인 <b>${S.coins}</b></span><span>🍒 열매 <b>${S.berries}</b></span><span>💎 돌 <b>${S.stones}</b></span></div>`;
+function vStage(){const p=S.partner;if(!p)return`<section class="screen"><div class="id"><span>No.????</span><span>비어 있음</span></div>${view(`<div class="mon">${EGG(0)}</div>`)}<div class="nm"><h2>함께할 포켓몬을 골라요</h2></div><p class="desc">할 일을 하고 코인을 모아 열매를 사면 키울 수 있어요.</p>${bag()}<div class="ctl"><button class="btn go" data-a="choose">알 고르기</button></div></section>`;
  const id=curId(p),n=need(p),nm=id?NAME[id]:"포켓몬 알";let b="",c;
  if(n){const full=p.exp>=n.b,ok=full&&S.stones>=n.s;b=`<div class="gauge" role="progressbar" aria-label="자란 정도" aria-valuemin="0" aria-valuemax="${n.b}" aria-valuenow="${p.exp}"><i style="width:${p.exp/n.b*100}%"></i></div><p class="hint">${p.stage<0?`태어나려면 열매 ${n.b}개`:`진화하려면 열매 ${n.b}개, 진화의 돌 ${n.s}개`} (지금 열매 ${p.exp}개)</p>`;
-  c=ok?`<button class="btn go" data-a="evolve">${p.stage<0?"알 깨우기!":"진화시키기!"}</button>`:full?`<p class="desc">배가 불러요! 진화의 돌이 ${n.s-S.stones}개 더 필요해요. 하루 할 일을 다 하면 1개를 받아요.</p>`:`<div class="row"><button class="btn" data-a="feed" ${S.berries?"":"disabled"}>열매 주기</button><button class="btn sub" data-a="feedall" ${S.berries>1?"":"disabled"}>한꺼번에 주기</button></div>`}
+  c=ok?`<button class="btn go" data-a="evolve">${p.stage<0?"알 깨우기!":"진화시키기!"}</button>`:full?`<p class="desc">배가 불러요! 진화의 돌이 ${n.s-S.stones}개 더 필요해요. 코인을 모아 상점에서 살 수 있어요.</p>${toShop}`:`<div class="row"><button class="btn" data-a="feed" ${S.berries?"":"disabled"}>열매 주기</button><button class="btn sub" data-a="feedall" ${S.berries>1?"":"disabled"}>한꺼번에 주기</button></div>${S.berries?"":toShop}`}
  else{b='<p class="desc">끝까지 다 자랐어요! 정말 잘 키웠어요.</p>';c=`<button class="btn go" data-a="finish">새 알 받기</button>${S.shiny[id]?"":`<button class="btn sub" style="width:100%;margin:13px 0 5px" data-a="shiny" data-id="${id}" ${S.stones>=SHINY?"":"disabled"}>색이 다른 모습으로 바꾸기 (돌 ${SHINY}개)</button>`}`}
  return`<section class="screen"><div class="id"><span>${id?no(id):"No.????"}</span><span>${id?INFO[id][0]:"아직 알 수 없음"}</span></div>${view(`<button class="mon" data-a="pet" aria-label="${nm} 쓰다듬기">${id?pic(id):EGG(p.line)}</button>`)}<div class="nm"><h2>${esc(p.nick?(id?`${p.nick} (${nm})`:p.nick+"의 알"):nm)}</h2>${id?types(id):""}</div>${id?spec(id,"만난 날",S.dex[id]?md(S.dex[id]):"-"):""}${b}${bag()}<div class="ctl">${c}</div></section>`}
 function vTask(t){const L=lg(today),st=L.done.includes(t.id)?"true":L.pend.includes(t.id)?"mixed":"false";let s="";if(t.kind==="wb"){s=`<small>${+t.per?`오늘 ${+t.per}쪽`:"오늘 분량"}${t.total?` · 전체 ${t.total}쪽 가운데 ${t.cur}쪽`:""}</small>`;if(t.total)s+=`<span class="bar"><i style="width:${Math.min(100,t.cur/t.total*100)}%"></i></span>`}
@@ -378,7 +379,7 @@ function vAdult(){if(S.pin&&!adultOK)return`<section class="page solo" style="ma
  ${planner()}<h2 style="font-size:26px">요일별 기본 과제</h2><p class="hint">바꾸면 바로 저장돼요. 전체 쪽수를 적으면 문제집 진도 막대가 보여요.</p>
  ${S.tasks.map((t,i)=>`<div class="ed" data-t="${t.id}"><div class="l1"><select data-f="icon" aria-label="그림">${ICONS.map(x=>`<option ${x===t.icon?"selected":""}>${x}</option>`).join("")}</select><input data-f="text" maxlength="30" value="${esc(t.text)}" aria-label="할 일 이름"><button class="mini" data-a="up" data-id="${t.id}" aria-label="위로" ${i?"":"disabled"}>▲</button><button class="mini" data-a="down" data-id="${t.id}" aria-label="아래로" ${i<S.tasks.length-1?"":"disabled"}>▼</button><button class="mini" data-a="del" data-id="${t.id}">삭제</button></div>${t.kind==="wb"?`<div class="l2">${[["per","하루 쪽수"],["total","전체 쪽수"],["cur","푼 쪽수"]].map(([f,n])=>`<label><span>${n}</span><input type="number" min="0" max="9999" inputmode="numeric" data-f="${f}" value="${t[f]||""}"></label>`).join("")}</div>`:""}<div class="days" role="group" aria-label="하는 요일">${[1,2,3,4,5,6,0].map(d=>`<button data-a="day" data-id="${t.id}" data-d="${d}" aria-pressed="${t.days.includes(d)}">${W[d]}</button>`).join("")}</div></div>`).join("")}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="addwb">문제집 추가</button><button class="btn" data-a="adddo">생활 할 일 추가</button></div>
- <h2 style="font-size:26px;margin-top:34px">설정</h2><div class="set"><label><span>아이 이름</span><input data-g="name" maxlength="12" value="${esc(S.name)}"></label><label><span>방학 마지막 날</span><input type="date" data-g="end" value="${esc(S.end)}"></label><label><span>어른 화면 비밀번호 (숫자 4자리, 비우면 없음)</span><input data-g="pin" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.pin)}"></label><div><label class="sw"><input type="checkbox" data-g="approve" ${S.approve?"checked":""}>어른이 도장을 찍어야 열매 받기</label><label class="sw"><input type="checkbox" data-g="sound" ${S.sound?"checked":""}>소리 켜기</label></div></div>
+ <h2 style="font-size:26px;margin-top:34px">설정</h2><div class="set"><label><span>아이 이름</span><input data-g="name" maxlength="12" value="${esc(S.name)}"></label><label><span>방학 마지막 날</span><input type="date" data-g="end" value="${esc(S.end)}"></label><label><span>어른 화면 비밀번호 (숫자 4자리, 비우면 없음)</span><input data-g="pin" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.pin)}"></label><div><label class="sw"><input type="checkbox" data-g="approve" ${S.approve?"checked":""}>어른이 도장을 찍어야 코인 받기</label><label class="sw"><input type="checkbox" data-g="sound" ${S.sound?"checked":""}>소리 켜기</label></div></div>
  <div class="row"><button class="btn sub" data-a="export">기록 파일로 저장</button><button class="btn sub" data-a="import">기록 불러오기</button><button class="btn sub" data-a="reset">처음부터 다시</button></div><p class="hint" style="margin-top:10px">${S.backup?"마지막으로 저장한 날: "+md(S.backup):"아직 파일로 저장한 적이 없어요."}</p>
  <p class="hint" style="margin-top:18px">집에서 쓰는 개인용 앱이에요. 포켓몬 이름과 그림의 권리는 Nintendo, Creatures, GAME FREAK에 있어요. 자료: PokéAPI (pokeapi.co)</p></section>`}
 
@@ -389,7 +390,7 @@ document.addEventListener("input",e=>{if(e.target.id!=="find")return;const q=e.t
 function pick(i){const l=LINES[i];openD(`<h2>${l[0][0]}의 알이에요</h2><div class="big">${EGG(i)}</div><label><span>별명을 지어 주세요 (안 지어도 돼요)</span><input id="nick" maxlength="10" autocomplete="off"></label><div class="foot"><button class="btn sub" data-a="choose">다시 고르기</button><button class="btn" data-a="start" data-id="${i}">이 알로 할래요</button></div>`)}
 function chooseEevee(){openD(`<h2>어떤 모습으로 진화할까요?</h2><div class="grid">${EEVEE.map(e=>`<button class="card" data-a="branch" data-id="${e[1]}">${pic(e[1],"",false)}${e[0]}</button>`).join("")}</div><div class="foot"><button class="btn sub" data-a="close">조금 더 생각할래요</button></div>`,true)}
 function sure(msg,label,fn){openD(`<h2>${msg}</h2><div class="foot"><button class="btn sub" data-a="close">아니요</button><button class="btn" id="yes">${label}</button></div>`);$("#yes").onclick=()=>{closeD();fn()}}
-function start(){openD(`<h2>방학 트레이너가 되어 볼까요?</h2><p>할 일을 하나 할 때마다 열매를 받아요. 열매로 포켓몬을 키우고 진화시켜요!</p><label style="margin-top:16px"><span>이름이 뭐예요?</span><input id="nm" maxlength="12" autocomplete="off"></label><div class="foot"><button class="btn" data-a="named">알 고르러 가기</button></div>`)}
+function start(){openD(`<h2>방학 트레이너가 되어 볼까요?</h2><p>할 일을 하나 할 때마다 10코인을 받아요. 상점에서 열매와 진화의 돌을 사서 포켓몬을 키우고 진화시켜요!</p><label style="margin-top:16px"><span>이름이 뭐예요?</span><input id="nm" maxlength="12" autocomplete="off"></label><div class="foot"><button class="btn" data-a="named">알 고르러 가기</button></div>`)}
 
 /* ---------- 동작 ---------- */
 const T=id=>S.tasks.find(t=>t.id===id);
@@ -436,7 +437,7 @@ function setPlan(reset){
  const L=S.log[k]
  if(L&&[...L.done,...L.pend].some(id=>due(k).some(t=>t.id===id)&&!items.some(t=>t.id===id)))return toast('완료하거나 도장을 기다리는 과제는 남겨 주세요.')
  if(reset)delete S.plans[k];else S.plans[k]=items.map(t=>S.tasks.includes(t)?t.id:t)
- delete drafts[k];const star=settle(k);save();render();toast(md(k)+' 일정을 저장했어요.'+(star?' 별과 진화의 돌 1개도 받았어요!':''))
+ delete drafts[k];const star=settle(k);save();render();toast(md(k)+' 일정을 저장했어요.'+(star?' 달력에 별도 붙었어요!':''))
 }
 document.addEventListener('change',e=>{if(e.target.id==='when'&&e.target.value){planDate=e.target.value;render()}})
 const ready=()=>due().length>0&&due().every(t=>lg(today).done.includes(t.id))
@@ -466,6 +467,7 @@ function gym(){
  h=`<p>${r.i+1} / 5　★ ${r.score}</p><div class="radar">${drawing(f,hide)}</div>${hide?`<h2>이 포켓몬은 누구일까요?</h2><div class="answers">${r.options.map((x,i)=>`<button class="btn" data-a="guess" data-id="${i}">${x[0]}</button>`).join('')}</div>`:`<h2>${r.answer?'정답!':'아쉬워요!'}　${f[0]}</h2><button class="btn" data-a="nextQ">${r.i===4?'결과 보기':'다음 문제'}</button>`}`}
  return `<section class="page solo arena"><div class="sign">체육관　★　실루엣 퀴즈</div>${h}</section>`
 }
+const PRICE={stone:30,berry:10}
 const goods=[
 ['불꽃의돌','#ffa02a','M22 85Q7 65 47 37Q58 28 51 11Q92 37 62 53L73 48Q68 74 42 79L47 60Z'],
 ['물의돌','#5462c5','M53 15Q60 31 69 46A24 24 0 1 1 30 46Z'],
@@ -480,18 +482,20 @@ function icon([n,c,p],i){
  return `<svg width="78" viewBox="0 0 100 100" stroke="#293247" stroke-width="3" stroke-linejoin="round" fill="${c}"><g transform="rotate(12 50 50)">${stone?`<path d="M12 64L20 35L54 6L79 7Q93 18 87 44L72 76L38 95L17 89Z"/><path fill="#0003" stroke="none" d="M17 89L58 64L87 33L72 76L38 95Z"/><path fill="${['#da4920','#acdeff','#fff880','#477c43'][i]}" d="${p}"/>`:`<path fill="#65ac48" d="${p}"/>${i===4?'<circle cx="68" cy="64" r="21"/><circle cx="30" cy="63" r="22"/>':i===7?'<path d="M25 48Q21 17 54 29Q97 36 79 66L65 89L33 83Q8 77 25 48Z"/><path d="M48 62h2M62 72h2M64 49h2" stroke-width="6"/>':'<path d="M50 32C94 18 96 89 62 88Q13 94 15 53Q17 26 50 32Z"/>'}`}</g><ellipse fill="#fffc" stroke="none" cx="35" cy="${stone?31:49}" rx="6" ry="12" transform="rotate(36 35 ${stone?31:49})"/></svg>`
 }
 function shop(){
- return `<section class="page solo shop"><div class="sign">★　트레이너 상점　★</div><div class="awning"></div><p class="wallet">🪙 ${S.coins} 코인　 ·　열매 ${S.berries}　 ·　돌 ${S.stones}</p><p>과제 하나에 10코인! 구매한 상품은 가방에 바로 들어가요.</p>${['진화의 돌 · 진화용','열매 · 먹이용'].map((label,j)=>`<h2>${label}</h2><div class="shelf">${goods.slice(j*4,j*4+4).map((g,a)=>`<button data-a="buy" data-id="${4*j+a}">${icon(g,4*j+a)}<span>${g[0]}</span><b>🪙 ${j?20:60}</b></button>`).join('')}</div>`).join('')}</section>`
+ return `<section class="page solo shop"><div class="sign">★　트레이너 상점　★</div><div class="awning"></div><p class="wallet">🪙 ${S.coins} 코인　 ·　열매 ${S.berries}　 ·　돌 ${S.stones}</p><p>과제 하나에 10코인! 구매한 상품은 가방에 바로 들어가요.</p>${['진화의 돌 · 진화용','열매 · 먹이용'].map((label,j)=>`<h2>${label}</h2><div class="shelf">${goods.slice(j*4,j*4+4).map((g,a)=>`<button data-a="buy" data-id="${4*j+a}">${icon(g,4*j+a)}<span>${g[0]}</span><b>🪙 ${j?PRICE.berry:PRICE.stone}</b></button>`).join('')}</div>`).join('')}</section>`
 }
 Object.assign(A,{
  plan:()=>setPlan(false),defaultDay:()=>setPlan(true),
+ store:()=>{tab='shop';render();scrollTo(0,0)},
  home:()=>{tab='today';render()},gym:()=>{tab='gym';render();scrollTo(0,0)},
  play:async()=>{roll();if(!ready())return render();if(A.busy)return;A.busy=true;toast('퀴즈를 준비하고 있어요.');let pool=ALL.map(i=>[NAME[i],i]),deck=shuffle(pool).slice(0,5)
   try{await Promise.race([Promise.all(deck.map(async f=>{f.src=await art(f[1])})),new Promise((_,no)=>setTimeout(no,12000))])}catch(e){pool=figures;deck=shuffle(figures)}
   A.busy=false;if(tab!=='gym'||!ready())return;round={date:today,i:0,deck,pool,score:0};nextQuiz()},
  guess:({id})=>{roll();const r=round;if(!ready()||r?.date!==today||r.answer!==null)return render();r.answer=r.options[id]===r.deck[r.i];if(r.answer)r.score++;beep(r.answer?[523,784,1047]:[392,330]);render()},
  nextQ:()=>{if(++round.i===5)render();else nextQuiz()},
- buy:({id})=>{const stone=id<4,cost=stone?60:20,n=goods[id][0];if(S.coins<cost)return toast((cost-S.coins)+'코인이 더 필요해요.')
- sure(jo(n,'을','를')+' '+cost+'코인에 살까요?','구매',()=>{S.coins-=cost;S[stone?'stones':'berries']++;save();render();beep([659,988]);toast(n+' 구매 완료! '+(stone?'진화의 돌':'열매')+' +1')})}
+ buy:({id})=>{const stone=id<4,cost=stone?PRICE.stone:PRICE.berry,n=goods[id][0],max=Math.floor(S.coins/cost);if(!max)return toast((cost-S.coins)+'코인이 더 필요해요.')
+ openD(`<h2>${jo(n,'을','를')} 몇 개 살까요?</h2><p class="hint">한 개에 ${cost}코인 · 지금 ${S.coins}코인</p><div class="foot">${[...new Set([1,5,max])].filter(c=>c<=max).sort((x,y)=>x-y).map(c=>`<button class="btn" data-a="buyN" data-id="${id}" data-d="${c}">${c}개<br>${c*cost}코인</button>`).join('')}</div><div class="foot"><button class="btn sub" data-a="close">그만두기</button></div>`)},
+ buyN:({id,d})=>{const stone=id<4,cost=(stone?PRICE.stone:PRICE.berry)*d;if(S.coins<cost)return;S.coins-=cost;S[stone?'stones':'berries']+=+d;closeD();save();render();beep([659,988]);toast(goods[id][0]+' 구매 완료! '+(stone?'진화의 돌':'열매')+' +'+d)}
 })
 
 const wake=()=>{if(!document.hidden&&roll()){render()}};document.addEventListener("visibilitychange",wake);setInterval(wake,30000);
